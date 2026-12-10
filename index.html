@@ -18,7 +18,7 @@
 </head>
 <body>
   <div id="overlay">📥 Mengunggah berkas PDF ke server...<br><span style="font-size:12px;font-weight:normal;margin-top:8px;">Mohon tunggu sebentar</span></div>
-  <iframe id="appFrame" src="URL_WEB_APP_APPS_SCRIPT_ANDA"></iframe>
+  <iframe id="appFrame" src="https://script.google.com/macros/s/AKfycbzFDpnGIbCGUen1ld8tKroi8t4PyQed96F71Ru6Ggl0ICSjY5kVWgJ9TRhtcQNlkPjK/exec"></iframe>
 
   <script>
     const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzFDpnGIbCGUen1ld8tKroi8t4PyQed96F71Ru6Ggl0ICSjY5kVWgJ9TRhtcQNlkPjK/exec";
@@ -58,7 +58,7 @@
           const hasil = await res.json();
 
           await cache.delete('/shared-spph');
-          window.history.replaceState({}, '', './index.html');
+          window.history.replaceState({}, '', './');
 
           if (hasil.status === 'ok') {
             // Muat ulang iframe dengan membawa parameter fileId agar langsung dibaca AI
