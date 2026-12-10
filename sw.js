@@ -16,7 +16,7 @@ self.addEventListener('fetch', (event) => {
           }
         }));
       }
-      return Response.redirect('./index.html?received=1', 303);
+      return Response.redirect('./?received=1', 303);
     })());
   }
 });
