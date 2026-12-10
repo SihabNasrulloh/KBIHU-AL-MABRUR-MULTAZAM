@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SIM-KBIHU Al-Mabrur Multazam</title>
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#065f46">
+  <style>
+    body, html { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #f1f5f9; }
+    iframe { width: 100%; height: 100%; border: none; }
+  </style>
+</head>
+<body>
+  <iframe id="appFrame" src="https://script.google.com/macros/s/AKfycbzFDpnGIbCGUen1ld8tKroi8t4PyQed96F71Ru6Ggl0ICSjY5kVWgJ9TRhtcQNlkPjK/exec"></iframe>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js');
+    }
+
+    const iframe = document.getElementById('appFrame');
+    iframe.onload = async function() {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('received') === '1') {
+        const cache = await caches.open('kbihu-share-cache');
+        const response = await cache.match('/shared-spph');
+        if (response) {
+          const blob = await response.blob();
+          const fileName = decodeURIComponent(response.headers.get('X-File-Name') || 'SPPH.pdf');
+          const mimeType = response.headers.get('Content-Type') || 'application/pdf';
+          
+          const reader = new FileReader();
+          reader.onload = function() {
+            const base64 = reader.result.split(',')[1];
+            iframe.contentWindow.postMessage({
+              type: 'SHARED_FILE',
+              base64: base64,
+              name: fileName,
+              mimeType: mimeType
+            }, '*');
+          };
+          reader.readAsDataURL(blob);
+          await cache.delete('/shared-spph');
+          window.history.replaceState({}, '', './index.html');
+        }
+      }
+    };
+  </script>
+</body>
+</html>
