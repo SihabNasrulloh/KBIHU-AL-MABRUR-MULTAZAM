@@ -9,34 +9,36 @@
   <style>
     body, html { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #f1f5f9; font-family: sans-serif; }
     iframe { width: 100%; height: 100%; border: none; }
-    #bannerStatus {
-      display: none; position: fixed; top: 12px; left: 50%; transform: translateX(-50%);
-      background: #065f46; color: #fff; padding: 10px 18px; border-radius: 99px;
-      font-size: 13px; font-weight: bold; box-shadow: 0 4px 12px rgba(0,0,0,0.2); z-index: 9999;
+    #overlay {
+      display: none; position: fixed; inset: 0; background: rgba(6, 95, 70, 0.95);
+      color: #fff; flex-direction: column; align-items: center; justify-content: center;
+      font-size: 15px; font-weight: bold; z-index: 9999; text-align: center; padding: 20px;
     }
   </style>
 </head>
 <body>
-  <div id="bannerStatus">📥 Mengirim berkas PDF ke aplikasi...</div>
-  <iframe id="appFrame" src="https://script.google.com/macros/s/AKfycbzFDpnGIbCGUen1ld8tKroi8t4PyQed96F71Ru6Ggl0ICSjY5kVWgJ9TRhtcQNlkPjK/exec"></iframe>
+  <div id="overlay">📥 Mengunggah berkas PDF ke server...<br><span style="font-size:12px;font-weight:normal;margin-top:8px;">Mohon tunggu sebentar</span></div>
+  <iframe id="appFrame" src="URL_WEB_APP_APPS_SCRIPT_ANDA"></iframe>
 
   <script>
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzFDpnGIbCGUen1ld8tKroi8t4PyQed96F71Ru6Ggl0ICSjY5kVWgJ9TRhtcQNlkPjK/exec";
+
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('./sw.js');
     }
 
-    async function cekDanKirimFile() {
+    async function prosesShareFile() {
       const params = new URLSearchParams(window.location.search);
       if (params.get('received') !== '1') return;
 
-      const banner = document.getElementById('bannerStatus');
-      banner.style.display = 'block';
+      const overlay = document.getElementById('overlay');
+      overlay.style.display = 'flex';
 
       try {
         const cache = await caches.open('kbihu-share-cache');
         const response = await cache.match('/shared-spph');
         if (!response) {
-          banner.style.display = 'none';
+          overlay.style.display = 'none';
           return;
         }
 
@@ -47,36 +49,34 @@
         const reader = new FileReader();
         reader.onload = async function() {
           const base64 = reader.result.split(',')[1];
-          const iframe = document.getElementById('appFrame');
-
-          // Kirim berulang setiap 800ms selama 10 detik agar pasti tertangkap saat Apps Script selesai loading
-          let percobaan = 0;
-          const interval = setInterval(() => {
-            if (iframe && iframe.contentWindow) {
-              iframe.contentWindow.postMessage({
-                type: 'SHARED_FILE',
-                base64: base64,
-                name: fileName,
-                mimeType: mimeType
-              }, '*');
-            }
-            percobaan++;
-            if (percobaan >= 12) {
-              clearInterval(interval);
-              banner.style.display = 'none';
-            }
-          }, 800);
+          
+          // Kirim langsung ke doPost Apps Script
+          const res = await fetch(APPS_SCRIPT_URL, {
+            method: 'POST',
+            body: JSON.stringify({ base64: base64, name: fileName, mimeType: mimeType })
+          });
+          const hasil = await res.json();
 
           await cache.delete('/shared-spph');
           window.history.replaceState({}, '', './index.html');
+
+          if (hasil.status === 'ok') {
+            // Muat ulang iframe dengan membawa parameter fileId agar langsung dibaca AI
+            const targetUrl = `${APPS_SCRIPT_URL}?fileId=${encodeURIComponent(hasil.fileId)}&name=${encodeURIComponent(fileName)}&mime=${encodeURIComponent(mimeType)}`;
+            document.getElementById('appFrame').src = targetUrl;
+          } else {
+            alert('Gagal mengirim file: ' + hasil.pesan);
+          }
+          overlay.style.display = 'none';
         };
         reader.readAsDataURL(blob);
       } catch (err) {
-        banner.innerText = 'Gagal meneruskan file: ' + err.message;
+        overlay.style.display = 'none';
+        alert('Terjadi kesalahan: ' + err.message);
       }
     }
 
-    window.addEventListener('load', cekDanKirimFile);
+    window.addEventListener('load', prosesShareFile);
   </script>
 </body>
 </html>
