@@ -1,0 +1,28 @@
+{
+  "name": "SIM-KBIHU Al-Mabrur Multazam",
+  "short_name": "SIM-KBIHU",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#065f46",
+  "theme_color": "#065f46",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/3176/3176363.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ],
+  "share_target": {
+    "action": "./index.html?share=1",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "files": [
+        {
+          "name": "berkas_spph",
+          "accept": ["application/pdf", "image/*"]
+        }
+      ]
+    }
+  }
+}
